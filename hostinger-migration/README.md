@@ -12,7 +12,7 @@ This folder contains the migration plan and repeatable backup/verification helpe
 - Authorization: PostgreSQL RLS policies and server-side role checks.
 - Files: Supabase Storage buckets `vehicle-media` and `vehicle-documents`.
 - Scheduled work: Vercel cron for `/api/cron/publishing`.
-- Git source currently configured locally: `Hamzashoukat003/Showroom_Project.git`, branch `main`.
+- Git source currently configured locally: `Hamzashoukat003/Showroom_Project.git`, branch `main`; Hostinger staging is connected to the fork `malifazal11-byte/Showroom_Project`, branch `main`.
 
 ## Safe migration order
 
@@ -26,9 +26,13 @@ This folder contains the migration plan and repeatable backup/verification helpe
 8. Run Hostinger staging on the temporary domain while Vercel remains the production system.
 9. Freeze writes, run a final delta sync, verify again, and switch traffic only after explicit approval.
 
-## Current blocker
+## Current migration state
 
-The Hostinger hPanel browser connector is not available in the current session. No Hostinger app, database, domain, GitHub authorization, environment variables, or production traffic have been changed.
+- Hostinger temporary Node.js Web App has been created and connected to the fork.
+- A dedicated Hostinger MySQL database/user has been created and its `DATABASE_URL` was attached by hPanel.
+- `mysql2` is now declared in `package.json`.
+- `generate-mariadb-schema.mjs` creates a MariaDB-compatible schema from the verified metadata snapshot; the generated schema is `mariadb-schema.sql`.
+- The application query layer is still PostgreSQL-specific. Do not tick Hostinger's generic `db.js` confirmation or switch production traffic until service queries, auth and storage have been ported and tested.
 
 ## Important incompatibilities to resolve before cutover
 
