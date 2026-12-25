@@ -27,7 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           target="_blank"
           rel="noreferrer"
           aria-label="Message us on WhatsApp"
-          className="fixed right-3 bottom-3 z-30 grid size-12 place-items-center rounded-full bg-[#1FA855] text-white shadow-lg ring-4 ring-white/70 transition-transform hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink print:hidden sm:right-6 sm:bottom-6 sm:size-14 lg:max-[1699px]:hidden"
+          className="whatsapp-float fixed right-3 bottom-3 z-30 grid size-12 place-items-center rounded-full bg-[#1FA855] text-white shadow-lg ring-4 ring-white/70 transition-transform hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink print:hidden sm:right-6 sm:bottom-6 sm:size-14 lg:max-[1699px]:hidden"
         >
           <WhatsAppIcon className="size-7 sm:size-8" />
         </a>
