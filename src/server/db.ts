@@ -10,8 +10,12 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 let pool: Pool | null = null;
 function getPool() {
   if (!pool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL is not set");
+    // During the staged PostgreSQL -> MariaDB migration, Hostinger owns DATABASE_URL
+    // for the new MySQL database. Keep the existing PostgreSQL connection explicit
+    // so the staging app remains operational until all services are ported.
+    const connectionString = process.env.SUPABASE_DATABASE_URL ??
+      (process.env.DATABASE_URL?.startsWith("postgres") ? process.env.DATABASE_URL : undefined);
+    if (!connectionString) throw new Error("SUPABASE_DATABASE_URL is not set for the PostgreSQL compatibility phase");
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
     pool = new Pool({
       connectionString,

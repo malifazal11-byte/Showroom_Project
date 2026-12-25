@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Hostinger MySQL connection helper.
 // The application services are being ported from PostgreSQL incrementally;
 // this helper keeps the Hostinger connection configuration in one place.
