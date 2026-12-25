@@ -1,5 +1,4 @@
 import "server-only";
-import { attachDatabasePool } from "@vercel/functions";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 
 /*
@@ -26,8 +25,6 @@ function getPool() {
     });
     // A connection dropped while idle is simply replaced. Unhandled, this event would stop the server.
     pool.on("error", (e) => console.error("Idle database connection dropped:", e.message));
-    // Lets Vercel pause the server only after idle connections have closed.
-    attachDatabasePool(pool);
   }
   return pool;
 }
