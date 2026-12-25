@@ -26,6 +26,9 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Hostinger runs this as a Node.js web app, not as a static publish. Standalone
+  // output keeps the production server and its runtime files together.
+  output: "standalone",
   // Staff upload photos and papers through server actions. The showroom API takes 4 MB a file.
   experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
   images: {
