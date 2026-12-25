@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { runDuePublishing } from "@/server/api";
 
+// This endpoint is called by a scheduler at runtime and must never be evaluated during a static build.
+export const dynamic = "force-dynamic";
+
 /*
  * Publishes social posts that are due. Vercel Cron calls this with "Authorization: Bearer <CRON_SECRET>"
  * (see vercel.json). Without a secret of at least 16 characters, or with a wrong one, it answers 404.
