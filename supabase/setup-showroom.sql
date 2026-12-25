@@ -18,7 +18,7 @@ select t.id, p.id, 'active' from public.tenants t, public.plans p
 
 -- Contact details shown on the website, invoices and receipts.
 insert into public.tenant_branding (tenant_id, phone, whatsapp)
-select id, '0335 6711113', '0335 6711113' from public.tenants where slug = 'gulf-motors'
+select id, '0321 8671155', '0321 8671155' from public.tenants where slug = 'gulf-motors'
 on conflict (tenant_id) do nothing;
 
 -- The owner. First create the person in Authentication > Users (Add user, with "Auto Confirm User"),

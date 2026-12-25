@@ -33,6 +33,8 @@ export class CreateSaleDto {
   salePricePkr!: string;
   saleDate?: string;
   notes?: string;
+  brokerId?: string;
+  brokerCommissionPkr?: string | null;
 }
 
 export class UpdateSaleDto {
@@ -42,6 +44,8 @@ export class UpdateSaleDto {
     | string
     | null;
   salespersonId?: string;
+  brokerId?: string | null;
+  brokerCommissionPkr?: string | null;
 }
 
 export class ReasonDto {
@@ -120,7 +124,11 @@ export class FinanceService {
         where m.tenant_id = $1 and m.role in ('showroom_owner', 'manager', 'sales_rep') order by u.email`,
       [ctx.tenant.id],
     );
-    return { vehicles, staff: isFinance(ctx) ? staff : staff.filter((s) => s.id === ctx.userId) };
+    const { rows: brokers } = await this.run(ctx, (c) => c.query(
+      `select id, name from public.brokers where tenant_id = $1 order by lower(name), id`,
+      [ctx.tenant.id],
+    ));
+    return { vehicles, staff: isFinance(ctx) ? staff : staff.filter((s) => s.id === ctx.userId), brokers };
   }
 
   // ── Sales ──
@@ -204,10 +212,15 @@ export class FinanceService {
         customerId = r.rows[0].id;
       }
       if (!customerId) throw new BadRequestException('Choose a lead or enter the buyer');
+      if (dto.brokerCommissionPkr && Number(dto.brokerCommissionPkr) > 0) {
+        if (!dto.brokerId) throw new BadRequestException('Select a broker when entering a sale commission');
+        const broker = await c.query('select id from public.brokers where tenant_id=$1 and id=$2', [ctx.tenant.id, dto.brokerId]);
+        if (!broker.rows[0]) throw new BadRequestException('The selected broker was not found');
+      }
       await c.query(
         `insert into public.sales (id, tenant_id, vehicle_id, customer_id, lead_id, salesperson_id,
-                                   sale_price_pkr, sale_date, notes, created_by)
-         values ($1, $2, $3, $4, $5, $6, $7, coalesce($8::date, (now() at time zone 'Asia/Karachi')::date), $9, $10)`,
+                                   sale_price_pkr, sale_date, notes, created_by, broker_id, broker_commission_pkr)
+         values ($1, $2, $3, $4, $5, $6, $7, coalesce($8::date, (now() at time zone 'Asia/Karachi')::date), $9, $10, $11, $12)`,
         [
           id,
           ctx.tenant.id,
@@ -219,6 +232,8 @@ export class FinanceService {
           dto.saleDate ?? null,
           dto.notes ?? null,
           ctx.userId,
+          dto.brokerId ?? null,
+          dto.brokerCommissionPkr ?? null,
         ],
       );
     });
@@ -230,7 +245,8 @@ export class FinanceService {
     const data = await this.run(ctx, async (c) => {
       const { rows } = await c.query(
         `select s.id, s.status, s.sale_date as "saleDate", s.sale_price_pkr::text as "salePricePkr",
-                s.notes, s.lead_id as "leadId", s.salesperson_id as "salespersonId",
+                s.notes, s.vehicle_id as "vehicleId", s.lead_id as "leadId", s.salesperson_id as "salespersonId",
+                s.broker_id as "brokerId", s.broker_commission_pkr::text as "brokerCommissionPkr",
                 s.created_at as "createdAt", s.finalized_at as "finalizedAt", s.finalized_by as "finalizedBy",
                 s.cancelled_at as "cancelledAt", s.cancelled_by as "cancelledBy", s.cancel_reason as "cancelReason",
                 json_build_object('id', v.id, 'name', ${VEHICLE_NAME}, 'status', v.status,
@@ -258,7 +274,12 @@ export class FinanceService {
            from public.payments where sale_id = $1 order by created_at`,
         [id],
       );
-      return { ...rows[0], payments: payments.rows as Row[] };
+      const documents = await c.query(
+        `select id, kind, file_name as "fileName", size_bytes::int as "sizeBytes", created_at as "createdAt"
+           from public.vehicle_documents where vehicle_id = $1 order by created_at desc`,
+        [rows[0].vehicleId],
+      );
+      return { ...rows[0], payments: payments.rows as Row[], saleDocuments: documents.rows as Row[] };
     });
     const names = await this.emails(ctx, [
       data.salespersonId,
@@ -294,10 +315,19 @@ export class FinanceService {
         throw new BadRequestException('Only finance staff can change the salesperson');
       set('salesperson_id', dto.salespersonId);
     }
+    if (dto.brokerId !== undefined) set('broker_id', dto.brokerId || null);
+    if (dto.brokerCommissionPkr !== undefined) set('broker_commission_pkr', dto.brokerCommissionPkr || null);
     if (!sets.length) throw new BadRequestException('Nothing to update');
     await this.run(ctx, async (c) => {
       const s = await this.saleOr404(c, ctx, id);
       if (s.status !== 'draft') throw new BadRequestException('Only a draft sale can be edited');
+      const brokerId = dto.brokerId === undefined ? s.brokerId : dto.brokerId;
+      const commission = dto.brokerCommissionPkr === undefined ? s.brokerCommissionPkr : dto.brokerCommissionPkr;
+      if (commission && Number(commission) > 0) {
+        if (!brokerId) throw new BadRequestException('Select a broker when entering a sale commission');
+        const broker = await c.query('select id from public.brokers where tenant_id=$1 and id=$2', [ctx.tenant.id, brokerId]);
+        if (!broker.rows[0]) throw new BadRequestException('The selected broker was not found');
+      }
       if (dto.salePricePkr !== undefined) {
         const { rows } = await c.query('select private.sale_received($1) > $2::numeric as over', [
           id,
@@ -319,7 +349,8 @@ export class FinanceService {
 
   private async saleOr404(c: PoolClient, ctx: TenantContext, id: string) {
     const { rows } = await c.query(
-      `select s.id, s.status, s.vehicle_id as "vehicleId", v.purchase_price_pkr as "purchasePrice"
+      `select s.id, s.status, s.vehicle_id as "vehicleId", v.purchase_price_pkr as "purchasePrice",
+              s.broker_id as "brokerId", s.broker_commission_pkr::text as "brokerCommissionPkr"
          from public.sales s join public.vehicles v on v.id = s.vehicle_id
         where s.tenant_id = $1 and s.id = $2`,
       [ctx.tenant.id, id],
@@ -402,7 +433,8 @@ export class FinanceService {
     const r = await this.run(ctx, async (c) => {
       const { rows } = await c.query(
         `select p.receipt_number as "receiptNumber", p.kind, p.method, p.amount_pkr::text as "amountPkr",
-                p.received_on as "receivedOn", p.reference, p.voided_at as "voidedAt", p.void_reason as "voidReason",
+                p.received_on as "receivedOn", p.reference, p.note, s.notes as "saleNotes",
+                p.voided_at as "voidedAt", p.void_reason as "voidReason",
                 p.received_by as "receivedBy", s.id as "saleId", s.sale_price_pkr::text as "salePricePkr",
                 (s.sale_price_pkr - private.sale_received(s.id))::text as "balancePkr",
                 c.name as "customerName", c.phone as "customerPhone",

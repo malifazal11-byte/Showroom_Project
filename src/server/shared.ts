@@ -124,6 +124,9 @@ export const DOCUMENT_KINDS = {
   transfer_letter: 'Transfer letter',
   invoice: 'Purchase invoice',
   customs: 'Customs / import papers',
+  sale_agreement: 'Sale agreement',
+  cheque: 'Cheque',
+  stamp_paper: 'Stamp paper',
   other: 'Other',
 } as const;
 export type DocumentKind = keyof typeof DOCUMENT_KINDS;

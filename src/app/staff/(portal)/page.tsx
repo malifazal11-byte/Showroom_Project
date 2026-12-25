@@ -13,7 +13,6 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 const FAILED = "This part could not be loaded. Reload the page to try again.";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const words = (s: string) => (s.charAt(0).toUpperCase() + s.slice(1)).replaceAll("_", " ");
 const monthName = (m: string, style: "short" | "long") => new Intl.DateTimeFormat("en-GB", { month: style, timeZone: "UTC" }).format(new Date(`${m}-01`));
 // Pakistan time on every server.
 const date = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Karachi" }).format(new Date(iso));
@@ -23,11 +22,9 @@ export default async function StaffDashboard() {
   const d = await getStaffDashboard();
   const money = can.money(d.role);
   const sells = can.sales(d.role);
-  const leads = can.leads(d.role);
   const now = d.trend?.at(-1);
   const month = monthName(d.day.slice(0, 7), "long");
   const labels = d.trend?.map((t) => monthName(t.month, "short")) ?? [];
-  const p = d.purchases;
 
   return (
     <>
@@ -40,9 +37,9 @@ export default async function StaffDashboard() {
           <Headline label="Sales" value={now ? pkrShort(now.sales) : "Not available"} note={now ? plural(now.cars, "car sold", "cars sold") : FAILED} />
           <Headline label="Profit on cars sold" value={now ? pkrShort(now.profit) : "Not available"} note={now ? "After purchase price and car expenses" : FAILED} accent />
           <Headline
-            label="Purchases"
-            value={p ? pkrShort(p.cost) : "Not available"}
-            note={p ? [plural(p.cars, "car bought", "cars bought"), p.missingPrice && `${p.missingPrice} without a price`, p.partial && "newest 100 cars only"].filter(Boolean).join(", ") : FAILED}
+            label="Inventory at cost"
+            value={d.stockCost ? pkrShort(d.stockCost.value) : "Not available"}
+            note={d.stockCost ? `${d.stockCost.cars} cars in stock` : FAILED}
           />
         </section>
       )}
@@ -67,8 +64,6 @@ export default async function StaffDashboard() {
         )}
         {sells && <Stat label="Pending payments" value={d.drafts ? pkrShort(d.drafts.balance) : "Not available"} note={d.drafts ? `${plural(d.drafts.count, "sale")} not finalised${d.drafts.partial ? ", newest 30 added up" : ""}` : FAILED} />}
         {money && <Stat label="Buyers owe us" value={d.receivables ? pkrShort(d.receivables.balance) : "Not available"} note={d.receivables ? `${plural(d.receivables.sales, "finalised sale")}` : FAILED} />}
-        {leads && <Stat label="New leads" value={d.leads ? String(d.leads.fresh) : "Not available"} note={d.leads ? "Not contacted yet" : FAILED} />}
-        {leads && <Stat label="Follow-ups" value={d.followUps ? String(d.followUps.total) : "Not available"} note={d.followUps ? `Next 7 days, ${d.followUps.overdue} overdue` : FAILED} />}
       </dl>
 
       {money && (
@@ -155,34 +150,7 @@ export default async function StaffDashboard() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-        {leads && (
-          <Panel title="Upcoming follow-ups">
-            {d.followUps?.next.length ? (
-              <ul className="divide-y text-sm">
-                {d.followUps.next.map((f) => {
-                  const late = f.overdue;
-                  return <Row key={f.id} href={`/staff/leads/${f.leadId}`} title={f.customerName} sub={[words(f.kind), f.vehicleName].filter(Boolean).join(", ")} end={<span className={cn(late && "font-semibold text-danger")}>{late ? `Overdue, ${dateTime(f.dueAt)}` : dateTime(f.dueAt)}</span>} />;
-                })}
-              </ul>
-            ) : (
-              <Empty>{d.followUps ? "Nothing is due in the next 7 days." : FAILED}</Empty>
-            )}
-          </Panel>
-        )}
-        {leads && (
-          <Panel title="Recent customer activity">
-            {d.leads?.recent.length ? (
-              <ul className="divide-y text-sm">
-                {d.leads.recent.map((l) => (
-                  <Row key={l.id} href={`/staff/leads/${l.id}`} title={l.customerName} sub={[words(l.status), l.vehicleName].filter(Boolean).join(", ")} end={dateTime(l.lastActivityAt)} />
-                ))}
-              </ul>
-            ) : (
-              <Empty>{d.leads ? "No leads yet. Website inquiries appear here." : FAILED}</Empty>
-            )}
-          </Panel>
-        )}
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Panel title="Recent stock updates">
           {d.updates?.length ? (
             <ul className="divide-y text-sm">

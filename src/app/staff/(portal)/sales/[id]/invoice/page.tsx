@@ -129,6 +129,14 @@ export default async function InvoicePage({ params }: Props) {
               </th>
               <td className="pt-1 text-right font-bold whitespace-nowrap">{cancelled ? "None" : pkrFull(Math.max(0, Number(inv.balancePkr)))}</td>
             </tr>
+            {!cancelled && (
+              <tr>
+                <th scope="row" className="pt-1 text-right font-bold">Payment status</th>
+                <td className={`pt-1 text-right font-bold whitespace-nowrap ${Number(inv.balancePkr) <= 0 ? "text-good" : "text-danger"}`}>
+                  {Number(inv.balancePkr) <= 0 ? "Paid in full — Clear bill" : "Pending balance"}
+                </td>
+              </tr>
+            )}
           </tfoot>
         </table>
         <p className="mt-4 font-semibold">{rupeesInWords(total)}.</p>

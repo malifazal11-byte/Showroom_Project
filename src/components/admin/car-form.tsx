@@ -10,6 +10,8 @@ import { GROUPS, type Def } from "@/lib/staff/car-fields";
 import { useAction } from "./use-action";
 
 type Values = Record<string, unknown>;
+type PurchasePartner = { id: string; name: string; balancePkr: string };
+type PurchaseBroker = { id: string; name: string };
 const toNumber = (v: unknown) => Number(String(v ?? "").replace(/[,\s]/g, "")) || 0;
 
 /** How a stored value is shown in its box. Prices come as "4250000.00". */
@@ -19,7 +21,7 @@ function shown(f: Def, v: unknown) {
   return f.kind === "money" ? Number(v).toLocaleString("en-US") : String(v);
 }
 
-export function CarForm({ id, car }: { id: string | null; car: Values }) {
+export function CarForm({ id, car, partners = [], brokers = [] }: { id: string | null; car: Values; partners?: PurchasePartner[]; brokers?: PurchaseBroker[] }) {
   const { state, pending, run } = useAction();
   const form = useRef<HTMLFormElement>(null);
   const [price, setPrice] = useState({ askingPricePkr: toNumber(car.askingPricePkr), purchasePricePkr: toNumber(car.purchasePricePkr) });
@@ -57,9 +59,10 @@ export function CarForm({ id, car }: { id: string | null; car: Values }) {
             </h2>
             <p className="mt-1 mb-6 text-sm text-slate">{g.note}</p>
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {g.fields.map((f) => (
-                <CarField key={f.name} f={f} value={car[f.name]} error={errors[f.name]} />
-              ))}
+              {g.fields.map((f) => {
+                const purchaseField = f.name === "partnerId" ? { ...f, options: Object.fromEntries(partners.map((p) => [p.id, `${p.name} — PKR ${Number(p.balancePkr).toLocaleString("en-PK")} available`])) } : f.name === "brokerId" ? { ...f, options: Object.fromEntries(brokers.map((b) => [b.id, b.name])) } : f;
+                return <CarField key={f.name} f={purchaseField} value={car[f.name]} error={errors[f.name]} />;
+              })}
             </div>
           </fieldset>
         ))}

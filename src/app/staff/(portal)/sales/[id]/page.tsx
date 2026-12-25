@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/admin/back-link";
 import { Panel } from "@/components/admin/parts";
 import { CancelSale, FinalizeSale, PaymentForm, SaleDraftForm, VoidPayment } from "@/components/admin/sale-forms";
+import { CarDocuments } from "@/components/admin/car-media";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { pkrFull, pkrShort } from "@/lib/format";
@@ -45,6 +46,7 @@ export default async function SalePage({ params }: Props) {
   const s = await getSale(id);
   const options = money && s.status === "draft" ? await getSaleOptions() : null;
   const staff = options && options.staff.map((p) => ({ id: p.id, label: `${p.email}, ${ROLES[p.role as Role]?.label ?? p.role}` }));
+  const brokers = options ? options.brokers.map((b) => ({ id: b.id, label: b.name })) : [];
 
   const price = Number(s.salePricePkr);
   const received = Number(s.receivedPkr);
@@ -75,11 +77,6 @@ export default async function SalePage({ params }: Props) {
           {s.invoice && (
             <Button asChild variant="gold">
               <Link href={`/staff/sales/${s.id}/invoice`}>Invoice</Link>
-            </Button>
-          )}
-          {s.leadId && can.leads(role) && (
-            <Button asChild variant="outline">
-              <Link href={`/staff/leads/${s.leadId}`}>Lead</Link>
             </Button>
           )}
           <Button asChild variant="outline">
@@ -161,7 +158,7 @@ export default async function SalePage({ params }: Props) {
 
           {draft && (money || mine) && (
             <Panel title="Change the draft" note="A finalised sale cannot be changed. To change the car, cancel this draft and record a new sale.">
-              <SaleDraftForm id={s.id} values={{ salePricePkr: s.salePricePkr, saleDate: day(s.saleDate), notes: s.notes, salespersonId: s.salespersonId }} staff={staff} />
+              <SaleDraftForm id={s.id} values={{ salePricePkr: s.salePricePkr, saleDate: day(s.saleDate), notes: s.notes, salespersonId: s.salespersonId, brokerId: s.brokerId, brokerCommissionPkr: s.brokerCommissionPkr }} staff={staff} brokers={brokers} />
             </Panel>
           )}
           {!draft && s.notes && (
@@ -215,11 +212,10 @@ export default async function SalePage({ params }: Props) {
 
           <Panel title="Buyer">
             <Rows rows={[["Name", s.customer.name], ["Phone", s.customer.phone], ["City", s.customer.city ?? "Not recorded"]]} />
-            {can.leads(role) && (
-              <Link href={`/staff/customers/${s.customer.id}`} className="mt-4 inline-block text-sm font-semibold underline underline-offset-4">
-                Customer record
-              </Link>
-            )}
+          </Panel>
+
+          <Panel title="Sale documents" note="Attach the cheque, stamp paper or sale agreement. These files stay private.">
+            <CarDocuments carId={s.vehicle.id} canEdit={can.editCars(role)} documents={s.saleDocuments.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, size: `${Math.round(d.sizeBytes / 1000)} KB`, added: dateTime(d.createdAt) }))} />
           </Panel>
 
           <Panel title="Record">

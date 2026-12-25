@@ -28,6 +28,8 @@ export default async function ReceiptPage({ params }: Props) {
     ["For", [r.vehicleName, r.registrationNumber].filter(Boolean).join(", ")],
     ["Payment", label(PAYMENT_KINDS, r.kind)],
     ["Method", [label(PAYMENT_METHODS, r.method), r.reference].filter(Boolean).join(", ")],
+    ...(r.saleNotes ? [["Sale terms / pending payment", r.saleNotes] as [string, string]] : []),
+    ...(r.note ? [["Payment note", r.note] as [string, string]] : []),
     ["Sale price", pkrFull(Number(r.salePricePkr))],
     ["Balance today", pkrFull(Math.max(0, Number(r.balancePkr)))],
   ];

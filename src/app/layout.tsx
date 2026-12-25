@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
 import { getSite, siteUrl, usingSampleData } from "@/lib/site";
 import "./globals.css";
-
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();
@@ -21,7 +18,7 @@ export const viewport: Viewport = { themeColor: "#101820" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} antialiased`}>
+    <html lang="en" className="antialiased">
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );

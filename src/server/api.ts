@@ -8,6 +8,8 @@ import { BadRequestException, HttpException, NotFoundException, PayloadTooLargeE
 import { InspectionService } from "./inspection";
 import { MediaService } from "./media";
 import { PublicSiteService } from "./public-site";
+import { PartnersService } from "./partners";
+import { BrokersService } from "./brokers";
 import * as S from "./schemas";
 import { CRM_ROLES, EXPENSE_ROLES, FINANCE_ROLES, MAX_UPLOAD_BYTES, type Role, SALES_AREA_ROLES } from "./shared";
 import { SocialService } from "./social";
@@ -30,6 +32,8 @@ const finance = new FinanceService(db);
 const social = new SocialService(db);
 const staff = new StaffService(db);
 const site = new PublicSiteService(db);
+const partners = new PartnersService(db);
+const brokers = new BrokersService(db);
 
 type Upload = { buffer: Buffer; size: number; originalname: string; mimetype: string };
 /** What a route is given. Member routes use ctx, public routes tenant, and `/me` userId only. */
@@ -61,6 +65,7 @@ async function fileFrom(form: FormData | null): Promise<Upload | undefined> {
 const fields = (form: FormData | null) => Object.fromEntries([...(form?.entries() ?? [])].filter(([k, v]) => k !== "file" && typeof v === "string"));
 
 const MANAGERS: Role[] = ["showroom_owner", "manager"];
+const PARTNER_READ_ROLES: Role[] = ["showroom_owner", "manager", "inventory_manager", "accountant", "sales_rep"];
 const INSPECT_ROLES: Role[] = ["showroom_owner", "manager", "inspection_officer"];
 
 const routes: Route[] = [
@@ -76,6 +81,18 @@ const routes: Route[] = [
   { method: "POST", path: r("/tenant/staff"), roles: ["showroom_owner"], status: 201, run: ({ ctx, body }) => staff.add(ctx, check(S.AddStaff, body) as never) },
   { method: "PATCH", path: r("/tenant/staff/:id"), roles: ["showroom_owner"], run: ({ ctx, p, body }) => staff.changeRole(ctx, p[0], check(S.ChangeRole, body) as never) },
   { method: "DELETE", path: r("/tenant/staff/:id"), roles: ["showroom_owner"], status: 204, run: ({ ctx, p }) => staff.remove(ctx, p[0]) },
+
+  // ── Showroom heads/partners ──
+  { method: "GET", path: r("/partners"), roles: PARTNER_READ_ROLES, run: ({ ctx }) => partners.list(ctx) },
+  { method: "POST", path: r("/partners"), roles: MANAGERS, status: 201, run: ({ ctx, body }) => partners.create(ctx, check(S.CreatePartner, body) as never) },
+  { method: "PATCH", path: r("/partners/:id"), roles: MANAGERS, run: ({ ctx, p, body }) => partners.update(ctx, p[0], check(S.CreatePartner, body) as never) },
+  { method: "POST", path: r("/partners/:id/investments"), roles: MANAGERS, status: 201, run: ({ ctx, p, body }) => partners.addInvestment(ctx, p[0], check(S.CreatePartnerInvestment, body) as never) },
+
+  // ── Brokers and commission ──
+  { method: "GET", path: r("/brokers"), roles: PARTNER_READ_ROLES, run: ({ ctx }) => brokers.list(ctx) },
+  { method: "POST", path: r("/brokers"), roles: MANAGERS, status: 201, run: ({ ctx, body }) => brokers.create(ctx, check(S.CreateBroker, body) as never) },
+  { method: "PATCH", path: r("/brokers/:id"), roles: MANAGERS, run: ({ ctx, p, body }) => brokers.update(ctx, p[0], check(S.CreateBroker, body) as never) },
+  { method: "POST", path: r("/brokers/:id/payments"), roles: ["showroom_owner", "manager", "accountant"], status: 201, run: ({ ctx, p, body }) => brokers.pay(ctx, p[0], check(S.CreateBrokerPayment, body) as never) },
 
   // ── Stock ──
   { method: "GET", path: r("/stock/vehicles"), roles: "member", run: ({ ctx, query }) => vehicles.list(ctx, check(S.VehicleList, query) as never) },

@@ -62,11 +62,6 @@ export default async function CarPage({ params, searchParams }: { params: Promis
             <Button asChild variant="outline">
               {listed ? <Link href={`/cars/${car.id}`}>See on website</Link> : <Link href={`/staff/inventory/${id}/preview`}>Preview listing</Link>}
             </Button>
-            {can.leads(role) && car.status !== "sold" && car.status !== "archived" && (
-              <Button asChild variant="outline">
-                <Link href={`/staff/leads/new?car=${id}`}>New lead for this car</Link>
-              </Button>
-            )}
             {costs && (
               <Button asChild variant="outline">
                 <Link href={`/staff/inventory/${id}/costs`}>Costs and profit</Link>
@@ -183,6 +178,8 @@ function Details({ car }: { car: CarDetail }) {
                 else if (f.kind === "money") value = pkrShort(Number(v));
                 else if (f.kind === "date") value = shortDate(value);
                 else if (f.name === "mileageKm") value = km(Number(v));
+                else if (f.name === "partnerId") value = car.partnerName ?? "Not recorded";
+                else if (f.name === "brokerId") value = car.brokerName ?? "Not recorded";
                 else value = f.options?.[value] ?? value;
                 return f.wide ? (
                   <div key={f.name} className="border-b py-2.5 sm:col-span-2">

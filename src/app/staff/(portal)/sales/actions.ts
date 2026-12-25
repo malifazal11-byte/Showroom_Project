@@ -45,9 +45,11 @@ export async function createSale(form: FormData): Promise<FormState> {
   const price = readMoney(text(form, "salePricePkr"));
   const date = text(form, "saleDate");
   const notes = text(form, "notes");
+  const brokerId = text(form, "brokerId");
+  const brokerCommissionPkr = readMoney(text(form, "brokerCommissionPkr"));
   const name = text(form, "buyerName");
   const phone = text(form, "buyerPhone");
-  if ((leadId && !isId(leadId)) || (customerId && !isId(customerId)) || (salespersonId && !isId(salespersonId))) return { error: RELOAD };
+  if ((leadId && !isId(leadId)) || (customerId && !isId(customerId)) || (salespersonId && !isId(salespersonId)) || (brokerId && !isId(brokerId))) return { error: RELOAD };
   const errors: Record<string, string> = {};
   if (!isId(vehicleId)) errors.vehicleId = "Choose the car";
   if (!price) errors.salePricePkr = "Enter the agreed price in rupees";
@@ -74,6 +76,8 @@ export async function createSale(form: FormData): Promise<FormState> {
         salePricePkr: price,
         saleDate: date,
         ...(notes && { notes }),
+        ...(brokerId && { brokerId }),
+        ...(brokerCommissionPkr && { brokerCommissionPkr }),
       },
     });
     return {};
@@ -88,7 +92,9 @@ export async function updateSale(id: string, form: FormData): Promise<FormState>
   const date = text(form, "saleDate");
   const notes = text(form, "notes");
   const salespersonId = text(form, "salespersonId");
-  if (salespersonId && !isId(salespersonId)) return { error: RELOAD };
+  const brokerId = text(form, "brokerId");
+  const brokerCommissionPkr = readMoney(text(form, "brokerCommissionPkr"));
+  if ((salespersonId && !isId(salespersonId)) || (brokerId && !isId(brokerId))) return { error: RELOAD };
   const errors: Record<string, string> = {};
   if (!price) errors.salePricePkr = "Enter the agreed price in rupees";
   const badDate = pastDay(date);
@@ -98,7 +104,7 @@ export async function updateSale(id: string, form: FormData): Promise<FormState>
   return tidy(
     await act(
       async ({ access, role }) => {
-        const body = { salePricePkr: price, saleDate: date, notes: notes || null, ...(can.money(role) && salespersonId && { salespersonId }) };
+        const body = { salePricePkr: price, saleDate: date, notes: notes || null, brokerId: brokerId || null, brokerCommissionPkr: brokerCommissionPkr || null, ...(can.money(role) && salespersonId && { salespersonId }) };
         await callAs(access, `/finance/sales/${id}`, { method: "PATCH", body });
         return { message: "Saved." };
       },

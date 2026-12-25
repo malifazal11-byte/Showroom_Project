@@ -45,6 +45,7 @@ export function NewSaleForm({
   staff,
   self,
   today,
+  brokers,
 }: {
   cars: Car[];
   car: string;
@@ -54,6 +55,7 @@ export function NewSaleForm({
   staff: Choice[] | null;
   self: string | null;
   today: string;
+  brokers: Choice[];
 }) {
   const { state, pending, run } = useAction();
   const e = state.errors ?? {};
@@ -111,6 +113,8 @@ export function NewSaleForm({
             </Select>
           </Field>
           <Money id="sale-price" name="salePricePkr" label="Agreed price (PKR)" required error={e.salePricePkr} value={price} onChange={setPrice} hint={carId && asking(carId) && price !== asking(carId) ? `Asking was ${asking(carId)}` : undefined} />
+          <Field id="sale-broker" label="Broker"><Select id="sale-broker" name="brokerId"><Options choices={brokers} empty="No broker" /></Select></Field>
+          <Money id="sale-broker-commission" name="brokerCommissionPkr" label="Broker commission (PKR)" error={e.brokerCommissionPkr} hint="Optional; add the agreed amount" />
           <Field id="sale-date" label="Sale date" required error={e.saleDate}>
             <Input id="sale-date" name="saleDate" type="date" defaultValue={today} max={today} aria-invalid={Boolean(e.saleDate)} aria-describedby="sale-date-note" />
           </Field>
@@ -139,7 +143,7 @@ export function NewSaleForm({
   );
 }
 
-export function SaleDraftForm({ id, values, staff }: { id: string; values: { salePricePkr: string; saleDate: string; notes: string | null; salespersonId: string }; staff: Choice[] | null }) {
+export function SaleDraftForm({ id, values, staff, brokers }: { id: string; values: { salePricePkr: string; saleDate: string; notes: string | null; salespersonId: string; brokerId: string | null; brokerCommissionPkr: string | null }; staff: Choice[] | null; brokers: Choice[] }) {
   const { state, pending, run } = useAction();
   const e = state.errors ?? {};
   return (
@@ -154,6 +158,8 @@ export function SaleDraftForm({ id, values, staff }: { id: string; values: { sal
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Money id="edit-price" name="salePricePkr" label="Agreed price (PKR)" required error={e.salePricePkr} defaultValue={grouped(values.salePricePkr)} />
+        <Field id="edit-broker" label="Broker"><Select id="edit-broker" name="brokerId" defaultValue={values.brokerId ?? ""}><Options choices={brokers} empty="No broker" /></Select></Field>
+        <Money id="edit-broker-commission" name="brokerCommissionPkr" label="Broker commission (PKR)" error={e.brokerCommissionPkr} defaultValue={grouped(values.brokerCommissionPkr)} />
         <Field id="edit-date" label="Sale date" required error={e.saleDate}>
           <Input id="edit-date" name="saleDate" type="date" defaultValue={values.saleDate} aria-invalid={Boolean(e.saleDate)} aria-describedby="edit-date-note" />
         </Field>

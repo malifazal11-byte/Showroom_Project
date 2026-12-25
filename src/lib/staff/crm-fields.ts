@@ -21,7 +21,9 @@ export const FOLLOW_UP_KINDS = { call: "Call", visit: "Showroom visit", whatsapp
 
 const TZ = "Asia/Karachi";
 export const dayKey = (iso: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
-export const dateTime = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ }).format(new Date(iso));
+// Show calendar dates only in staff-facing records. Database timestamps can include
+// midnight/UTC time fragments, but those are not useful to showroom staff.
+export const dateTime = (iso: string) => fullDate(iso);
 export const time = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ }).format(new Date(iso));
 export const dayName = (key: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
 export const fullDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(new Date(iso));

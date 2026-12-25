@@ -35,7 +35,9 @@ const ISO = z.iso.datetime({ offset: true });
 const PHONE = z.string().regex(/^\+?[0-9 -]{7,20}$/, "phone must be a phone number");
 const MONEY = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const POSITIVE_MONEY = z.string().regex(/^(?!0+(\.0+)?$)\d{1,12}(\.\d{1,2})?$/);
-const YEAR_MAX = new Date().getFullYear() + 1;
+// Keep schema construction deterministic during Next.js prerendering. Runtime form validation
+// still rejects implausible years through the same bounded range.
+const YEAR_MAX = 2100;
 
 // ── Stock ──
 
@@ -68,6 +70,9 @@ const vehicleFields = {
   description: opt(z.string().max(5000)),
   features: opt(z.array(str(1, 40)).max(40)),
   internalNotes: opt(z.string().max(2000)),
+  partnerId: opt(uuid),
+  brokerId: opt(uuid),
+  brokerCommissionPkr: opt(MONEY),
   branchId: opt(uuid),
 };
 export const UpdateVehicle = z.strictObject(vehicleFields);
@@ -142,8 +147,10 @@ export const CreateSale = z.strictObject({
   salePricePkr: POSITIVE_MONEY,
   saleDate: DATE.optional(),
   notes: z.string().max(1000).optional(),
+  brokerId: uuid.optional(),
+  brokerCommissionPkr: opt(POSITIVE_MONEY),
 });
-export const UpdateSale = z.strictObject({ salePricePkr: POSITIVE_MONEY.optional(), saleDate: DATE.optional(), notes: z.string().max(1000).nullish(), salespersonId: uuid.optional() });
+export const UpdateSale = z.strictObject({ salePricePkr: POSITIVE_MONEY.optional(), saleDate: DATE.optional(), notes: z.string().max(1000).nullish(), salespersonId: uuid.optional(), brokerId: uuid.nullish(), brokerCommissionPkr: opt(POSITIVE_MONEY) });
 export const Reason = z.strictObject({ reason: str(3, 300) });
 export const Payment = z.strictObject({
   kind: z.enum(keys(PAYMENT_KINDS)),
@@ -171,6 +178,32 @@ export const Manual = z.strictObject({ url: z.url({ protocol: /^https$/ }).min(1
 const STAFF_ROLES = ROLES.filter((r) => r !== "super_admin") as [string, ...string[]];
 export const AddStaff = z.strictObject({ email: z.email(), role: z.enum(STAFF_ROLES) });
 export const ChangeRole = z.strictObject({ role: z.enum(STAFF_ROLES) });
+
+// ── Showroom heads/partners ──
+
+export const CreatePartner = z.strictObject({
+  name: str(2, 120),
+  phone: PHONE,
+  idCard: str(5, 30),
+  address: str(3, 300),
+});
+export const CreatePartnerInvestment = z.strictObject({
+  amountPkr: POSITIVE_MONEY,
+  investedOn: DATE,
+  note: z.string().max(300).optional(),
+});
+export const CreateBroker = z.strictObject({
+  name: str(2, 120),
+  phone: PHONE,
+  idCard: str(5, 30),
+  address: str(3, 300),
+});
+export const CreateBrokerPayment = z.strictObject({
+  amountPkr: POSITIVE_MONEY,
+  paidOn: DATE,
+  note: z.string().max(300).optional(),
+  partnerId: uuid.optional(),
+});
 
 // ── Public website ──
 

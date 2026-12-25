@@ -1,4 +1,4 @@
-import { CalendarClock, Car, ClipboardCheck, Contact, ExternalLink, HandCoins, Kanban, Landmark, LayoutDashboard, Megaphone, ShoppingBag, Users } from "lucide-react";
+import { Car, ClipboardCheck, ExternalLink, HandCoins, Handshake, Landmark, LayoutDashboard, Megaphone, ShoppingBag, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/shell";
@@ -21,18 +21,13 @@ async function Portal({ children }: { children: React.ReactNode }) {
   const [{ email, role }, site] = await Promise.all([requireStaff(), getSite()]);
   const links = [
     { label: "Dashboard", href: "/staff", icon: <LayoutDashboard aria-hidden /> },
-    ...(can.leads(role)
-      ? [
-          { label: "Leads", href: "/staff/leads", icon: <Kanban aria-hidden /> },
-          { label: "Follow-ups", href: "/staff/follow-ups", icon: <CalendarClock aria-hidden /> },
-          { label: "Customers", href: "/staff/customers", icon: <Contact aria-hidden /> },
-        ]
-      : []),
     ...(can.sales(role) ? [{ label: "Sales", href: "/staff/sales", icon: <HandCoins aria-hidden /> }] : []),
     { label: "Inventory", href: "/staff/inventory", icon: <Car aria-hidden /> },
     ...(can.costs(role) ? [{ label: "Purchases", href: "/staff/purchases", icon: <ShoppingBag aria-hidden /> }] : []),
     { label: "Inspections", href: "/staff/inspections", icon: <ClipboardCheck aria-hidden /> },
     ...(can.money(role) ? [{ label: "Accounts", href: "/staff/accounts", icon: <Landmark aria-hidden /> }] : []),
+    ...(can.viewTeam(role) ? [{ label: "Heads / partners", href: "/staff/partners", icon: <Handshake aria-hidden /> }] : []),
+    ...(can.viewTeam(role) ? [{ label: "Brokers", href: "/staff/brokers", icon: <Handshake aria-hidden /> }] : []),
     ...(can.social(role) ? [{ label: "Social media", href: "/staff/social", icon: <Megaphone aria-hidden /> }] : []),
     ...(can.viewTeam(role) ? [{ label: "Staff and roles", href: "/staff/team", icon: <Users aria-hidden /> }] : []),
   ];

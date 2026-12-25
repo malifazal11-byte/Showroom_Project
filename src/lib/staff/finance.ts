@@ -61,17 +61,20 @@ export type Sale = {
   cancelledAt: string | null;
   cancelledByEmail: string | null;
   cancelReason: string | null;
+  brokerId: string | null;
+  brokerCommissionPkr: string | null;
   vehicle: { id: string; name: string; status: string; registrationNumber: string | null; askingPricePkr: string | null; purchasePricePkr?: string | null };
   customer: { id: string; name: string; phone: string; city: string | null };
   receivedPkr: string;
   balancePkr: string;
   invoice: { number: string; issuedAt: string } | null;
   payments: Payment[];
+  saleDocuments: { id: string; kind: string; fileName: string; sizeBytes: number; createdAt: string }[];
   expensesPkr?: string;
   profitPkr?: string;
 };
 
-export type SaleOptions = { vehicles: { id: string; status: string; name: string; askingPricePkr: string | null; registrationNumber: string | null }[]; staff: { id: string; email: string; role: string }[] };
+export type SaleOptions = { vehicles: { id: string; status: string; name: string; askingPricePkr: string | null; registrationNumber: string | null }[]; staff: { id: string; email: string; role: string }[]; brokers: { id: string; name: string }[] };
 
 export type Invoice = {
   number: string;
@@ -98,6 +101,8 @@ export type Receipt = {
   amountPkr: string;
   receivedOn: string;
   reference: string | null;
+  note: string | null;
+  saleNotes: string | null;
   voidedAt: string | null;
   voidReason: string | null;
   receivedByEmail: string | null;

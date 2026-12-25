@@ -52,6 +52,11 @@ export type CarDetail = {
   /** Present only for roles that may see them. */
   purchasePricePkr?: string | null;
   acquisitionDate?: string | null;
+  partnerId?: string | null;
+  partnerName?: string | null;
+  brokerId?: string | null;
+  brokerName?: string | null;
+  brokerCommissionPkr?: string | null;
   registrationNumber?: string | null;
   chassisNumber?: string | null;
   engineNumber?: string | null;

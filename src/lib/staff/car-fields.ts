@@ -7,7 +7,7 @@ const BODIES = { sedan: "Sedan", hatchback: "Hatchback", suv: "SUV", crossover: 
 
 export const ON_FILE: Record<string, string> = { original_file: "Original file", smart_card: "Smart card", number_plates: "Number plates", tax_paid: "Token tax paid", spare_key: "Spare key" };
 export const PHOTO_KINDS: Record<string, string> = { exterior: "Exterior", interior: "Interior", dashboard: "Dashboard", engine: "Engine bay", odometer: "Odometer", other: "Other" };
-export const DOCUMENT_KINDS: Record<string, string> = { registration: "Registration book or smart card", token_tax: "Token tax receipt", transfer_letter: "Transfer letter", invoice: "Purchase receipt", customs: "Customs or import papers", other: "Other" };
+export const DOCUMENT_KINDS: Record<string, string> = { registration: "Registration book or smart card", token_tax: "Token tax receipt", transfer_letter: "Transfer letter", invoice: "Purchase receipt", customs: "Customs or import papers", sale_agreement: "Sale agreement", cheque: "Cheque", stamp_paper: "Stamp paper", other: "Other" };
 export const MAX_FILE = 4 * 1024 * 1024;
 
 export type Def = {
@@ -77,6 +77,9 @@ export const GROUPS: { id: string; title: string; note: string; confidential?: b
     fields: [
       { name: "purchasePricePkr", label: "Purchase price (PKR)", kind: "money" },
       { name: "acquisitionDate", label: "Purchase date", kind: "date" },
+      { name: "partnerId", label: "Purchase partner", kind: "choice", hint: "Required when a purchase price is entered" },
+      { name: "brokerId", label: "Purchase broker", kind: "choice", hint: "Optional; choose when a broker commission is due" },
+      { name: "brokerCommissionPkr", label: "Broker commission (PKR)", kind: "money", hint: "Enter the agreed purchase commission" },
     ],
   },
   {
@@ -116,7 +119,9 @@ export function readCar(form: FormData) {
       else if (f.kind === "money" && Number(digits) === 0) fail("Enter a price, or leave it empty");
       car[f.name] = f.kind === "money" ? digits : Number(digits);
     } else if (f.kind === "choice") {
-      if (!f.options![raw]) fail("Choose from the list");
+      // Partner and broker choices are loaded from the database at render time,
+      // so they do not have static options in this shared server-side parser.
+      if (f.options && !f.options[raw]) fail("Choose from the list");
       car[f.name] = raw;
     } else if (f.kind === "date") {
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());

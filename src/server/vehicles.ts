@@ -25,7 +25,7 @@ const ID_ROLES: Role[] = [
 ];
 export const DOC_ROLES: Role[] = COST_ROLES;
 
-const COST_FIELDS = ['purchasePricePkr', 'acquisitionDate'] as const;
+const COST_FIELDS = ['purchasePricePkr', 'acquisitionDate', 'partnerId', 'partnerName', 'brokerId', 'brokerName', 'brokerCommissionPkr'] as const;
 const ID_FIELDS = ['registrationNumber', 'chassisNumber', 'engineNumber', 'vin'] as const;
 
 /** Removes fields the caller's role may not see; lists what was hidden. */
@@ -81,6 +81,9 @@ export class UpdateVehicleDto {
   description?: string | null;
   features?: string[];
   internalNotes?: string | null;
+  partnerId?: string | null;
+  brokerId?: string | null;
+  brokerCommissionPkr?: string | null;
   branchId?: string | null;
 }
 
@@ -131,6 +134,9 @@ const COLUMNS: Record<keyof UpdateVehicleDto, string> = {
   description: 'description',
   features: 'features',
   internalNotes: 'internal_notes',
+  partnerId: 'partner_id',
+  brokerId: 'broker_id',
+  brokerCommissionPkr: 'broker_commission_pkr',
   branchId: 'branch_id',
 };
 
@@ -144,6 +150,10 @@ const DETAIL = `v.id, v.status, v.make, v.model, v.variant, v.model_year as "mod
   v.previous_owners as "previousOwners", v.import_status as "importStatus",
   v.documents_on_file as "documentsOnFile", v.title, v.summary, v.description, v.features,
   v.internal_notes as "internalNotes", v.branch_id as "branchId", v.published_at as "publishedAt",
+  v.partner_id as "partnerId",
+  (select p.name from public.partners p where p.id = v.partner_id and p.tenant_id = v.tenant_id) as "partnerName",
+  v.broker_id as "brokerId", v.broker_commission_pkr::text as "brokerCommissionPkr",
+  (select b.name from public.brokers b where b.id = v.broker_id and b.tenant_id = v.tenant_id) as "brokerName",
   v.created_at as "createdAt", v.updated_at as "updatedAt"`;
 
 /** Allowed status moves. Listing (available/reserved) publishes; back to draft unpublishes. */
@@ -194,6 +204,33 @@ export class VehiclesService {
     private readonly db: Db,
     private readonly storage: StorageDriver,
   ) {}
+
+  /** A car purchase is funded by one partner and cannot exceed that partner's remaining balance. */
+  private async checkPartnerFunding(c: PoolClient, ctx: TenantContext, vehicleId: string | null, price: string | null | undefined, partnerId: string | null | undefined) {
+    if (price == null) return;
+    if (!partnerId) throw new BadRequestException('Select the partner funding this purchase before saving the purchase price');
+    const partner = await c.query('select id from public.partners where tenant_id = $1 and id = $2 for update', [ctx.tenant.id, partnerId]);
+    if (!partner.rows[0]) throw new BadRequestException('The selected purchase partner was not found');
+    const totals = await c.query(
+      `select
+         coalesce((select sum(amount_pkr) from public.partner_investments where tenant_id = $1 and partner_id = $2), 0)::text as invested,
+         coalesce((select sum(purchase_price_pkr) from public.vehicles where tenant_id = $1 and partner_id = $2 and ($3::uuid is null or id <> $3)), 0)::text as spent`,
+      [ctx.tenant.id, partnerId, vehicleId],
+    );
+    const invested = Number(totals.rows[0].invested);
+    const spent = Number(totals.rows[0].spent);
+    const remaining = invested - spent;
+    if (Number(price) > remaining) {
+      throw new BadRequestException(`Partner balance is PKR ${remaining.toLocaleString('en-PK')}; this purchase needs PKR ${Number(price).toLocaleString('en-PK')}`);
+    }
+  }
+
+  private async checkBroker(c: PoolClient, ctx: TenantContext, commission: string | null | undefined, brokerId: string | null | undefined) {
+    if (commission == null || Number(commission) === 0) return;
+    if (!brokerId) throw new BadRequestException('Select a broker when entering a purchase commission');
+    const broker = await c.query('select id from public.brokers where tenant_id=$1 and id=$2', [ctx.tenant.id, brokerId]);
+    if (!broker.rows[0]) throw new BadRequestException('The selected broker was not found');
+  }
 
   list(ctx: TenantContext, q: ListQuery) {
     const where = ['v.tenant_id = $1'];
@@ -263,6 +300,8 @@ export class VehiclesService {
     const keys = sentKeys(dto, COLUMNS);
     try {
       return await this.db.asUser(ctx.userId, async (c) => {
+        await this.checkPartnerFunding(c, ctx, null, dto.purchasePricePkr, dto.partnerId);
+        await this.checkBroker(c, ctx, dto.brokerCommissionPkr, dto.brokerId);
         const { rows } = await c.query(
           `insert into public.vehicles (tenant_id, created_by, ${keys.map((k) => COLUMNS[k]).join(', ')})
            values ($1, $2, ${keys.map((_, i) => `$${i + 3}`).join(', ')}) returning id`,
@@ -316,6 +355,12 @@ export class VehiclesService {
     try {
       return await this.db.asUser(ctx.userId, async (c) => {
         const before = await vehicleOr404(c, ctx, id, true);
+        if (dto.purchasePricePkr !== undefined || dto.partnerId !== undefined) {
+          await this.checkPartnerFunding(c, ctx, id, dto.purchasePricePkr === undefined ? before.purchasePricePkr : dto.purchasePricePkr, dto.partnerId === undefined ? before.partnerId : dto.partnerId);
+        }
+        if (dto.brokerCommissionPkr !== undefined || dto.brokerId !== undefined) {
+          await this.checkBroker(c, ctx, dto.brokerCommissionPkr === undefined ? before.brokerCommissionPkr : dto.brokerCommissionPkr, dto.brokerId === undefined ? before.brokerId : dto.brokerId);
+        }
         await c.query(
           `update public.vehicles
               set ${keys.map((k, i) => `${COLUMNS[k]} = $${i + 3}`).join(', ')}, updated_at = now()

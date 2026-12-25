@@ -33,7 +33,7 @@ export function QuickSearch({ makes, icon }: { makes: Facets["makes"]; icon: Rea
         router.push(carsUrl(Object.fromEntries(data) as Filters));
       }}
     >
-      <label className="block text-xs font-semibold">
+      <label className="block min-w-0 text-xs font-semibold">
         Make
         <Select name="make" value={make} onChange={(e) => setMake(e.target.value)} className="mt-1">
           <option value="">Any make</option>
@@ -42,7 +42,7 @@ export function QuickSearch({ makes, icon }: { makes: Facets["makes"]; icon: Rea
           ))}
         </Select>
       </label>
-      <label className="block text-xs font-semibold">
+      <label className="block min-w-0 text-xs font-semibold">
         Model
         <Select key={make} name="model" disabled={!make} className="mt-1">
           <option value="">{make ? "Any model" : "Choose make first"}</option>
@@ -51,7 +51,7 @@ export function QuickSearch({ makes, icon }: { makes: Facets["makes"]; icon: Rea
           ))}
         </Select>
       </label>
-      <label className="block text-xs font-semibold">
+      <label className="block min-w-0 text-xs font-semibold">
         Highest price
         <Select name="maxPrice" className="mt-1">
           <option value="">Any price</option>
@@ -62,7 +62,7 @@ export function QuickSearch({ makes, icon }: { makes: Facets["makes"]; icon: Rea
           ))}
         </Select>
       </label>
-      <Button type="submit" className="self-end lg:px-8">
+      <Button type="submit" className="col-span-2 w-full self-end lg:col-span-1 lg:w-auto lg:px-8">
         {icon} Search cars
       </Button>
     </form>

@@ -15,10 +15,10 @@ const ease = [0.16, 1, 0.3, 1] as const;
 export function Hero({ makes, total }: { makes: Facets["makes"]; total: number }) {
   return (
     <MotionConfig reducedMotion="user">
-      <section className="on-dark relative isolate flex min-h-[calc(100svh-6rem)] flex-col overflow-hidden bg-ink text-ivory lg:min-h-[max(40rem,calc(100svh-6rem))]">
+      <section className="on-dark relative isolate flex min-h-[calc(100svh-5rem)] flex-col overflow-hidden bg-ink text-ivory lg:min-h-[max(40rem,calc(100svh-6rem))]">
         <HeroCars />
-        <div className="shell relative pt-10 sm:pt-14 lg:pt-[8vh]">
-          <h1 className="text-glow text-[clamp(3rem,8.2vw,7.5rem)] leading-[0.95] font-black tracking-[-0.05em]">
+        <div className="shell relative pt-8 sm:pt-14 lg:pt-[8vh]">
+          <h1 className="text-glow max-w-[9ch] text-[clamp(2.75rem,12vw,6.5rem)] leading-[0.95] font-black tracking-[-0.05em] sm:max-w-[11ch] sm:text-[clamp(3rem,7.2vw,6.5rem)]">
             {LINES.map((line, i) => (
               <span key={line} className="-mb-[0.14em] block overflow-hidden pb-[0.14em]">
                 <motion.span className="block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.1, delay: 0.1 + i * 0.12, ease }}>
@@ -41,7 +41,7 @@ export function Hero({ makes, total }: { makes: Facets["makes"]; total: number }
             </div>
           </motion.div>
         </div>
-        <div className="min-h-[15rem] flex-1 sm:min-h-[20rem] lg:min-h-[11rem]" />
+        <div className="min-h-[10rem] flex-1 sm:min-h-[20rem] lg:min-h-[11rem]" />
         <div className="shell relative pb-6 lg:pb-8">
           <QuickSearch makes={makes} icon={<Search />} />
         </div>

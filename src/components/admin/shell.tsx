@@ -18,7 +18,7 @@ function Nav({ links, planned, footer, onNavigate }: NavProps & { onNavigate?: (
   const path = usePathname();
   return (
     <>
-      <nav aria-label="Admin" className="flex-1 overflow-y-auto p-3">
+      <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-5 [scrollbar-color:var(--color-ink-3)_transparent]">
         {links.map(({ label, href, icon }) => {
           // "/staff" is the dashboard, not the parent of everything.
           const on = path === href || (href.split("/").length > 2 && path.startsWith(`${href}/`));
@@ -47,7 +47,7 @@ function Nav({ links, planned, footer, onNavigate }: NavProps & { onNavigate?: (
           </>
         )}
       </nav>
-      {footer && <div className="border-t border-ivory/15 p-4">{footer}</div>}
+      {footer && <div className="shrink-0 border-t border-ivory/15 p-4">{footer}</div>}
     </>
   );
 }
@@ -56,8 +56,8 @@ export function AdminShell({ name, notice, children, ...nav }: NavProps & { name
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-dvh flex-1 bg-paper print:bg-white">
-      <aside className="on-dark sticky top-0 hidden h-dvh print:hidden! w-60 shrink-0 flex-col bg-ink text-ivory lg:flex">
-        <div className="flex min-h-16 items-center px-6 py-3 text-xl leading-tight font-extrabold tracking-[-0.04em]">{name}</div>
+      <aside className="on-dark sticky top-0 hidden h-dvh print:hidden! w-64 shrink-0 flex-col overflow-hidden bg-ink text-ivory lg:flex">
+        <div className="flex min-h-20 shrink-0 items-center px-5 py-4 text-xl leading-tight font-extrabold tracking-[-0.04em]">{name}</div>
         <Nav {...nav} />
       </aside>
       <div className="min-w-0 flex-1">
