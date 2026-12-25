@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../";
+@source "../../";
 
 /* Design tokens. Gold is a fill or an on-charcoal colour; on ivory or white use gold-deep for text. */
 @theme {
