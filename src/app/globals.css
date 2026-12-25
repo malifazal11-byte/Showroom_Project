@@ -1,34 +1,16 @@
-@import "tailwindcss";
-@source "../";
-@source "../../";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* Design tokens. Gold is a fill or an on-charcoal colour; on ivory or white use gold-deep for text. */
-@theme {
-  --color-ink: #101820;
-  --color-ink-2: #1a242d;
-  --color-ink-3: #2a363f;
-  --color-gold: #d6a85c;
-  --color-gold-deep: #7a5720;
-  --color-ivory: #e9e5dc;
-  --color-paper: #f5f3ee;
-  --color-line: #d3cdc0;
-  --color-slate: #52636a;
-  --color-mist: #a9b4b8;
-  --color-danger: #a63a2b;
-  --color-danger-soft: #f6e3df;
-  --color-good: #2f6b4a;
-  --color-good-soft: #dfece4;
-  --color-warn-soft: #f5e8cf;
-  --color-chart-1: #b07a24;
-  --color-chart-2: #1f6fa3;
-
+:root {
+  --color-ink: #101820; --color-ink-2: #1a242d; --color-ink-3: #2a363f;
+  --color-gold: #d6a85c; --color-gold-deep: #7a5720; --color-ivory: #e9e5dc;
+  --color-paper: #f5f3ee; --color-line: #d3cdc0; --color-slate: #52636a;
+  --color-mist: #a9b4b8; --color-danger: #a63a2b; --color-danger-soft: #f6e3df;
+  --color-good: #2f6b4a; --color-good-soft: #dfece4; --color-warn-soft: #f5e8cf;
+  --color-chart-1: #b07a24; --color-chart-2: #1f6fa3;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 8px;
-
-  --ease-drive: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -110,20 +92,20 @@
   }
 }
 
-@utility shell {
+.shell {
   width: 100%;
   max-width: 96rem;
   margin-inline: auto;
   padding-inline: clamp(1rem, 4vw, 2.5rem);
 }
 
-@utility skeleton {
+.skeleton {
   background: color-mix(in srgb, var(--color-slate) 16%, transparent);
   border-radius: var(--radius-md);
   animation: pulse-soft 1.6s ease-in-out infinite;
 }
 
-@utility sheet-in {
+.sheet-in {
   animation: sheet-in 260ms var(--ease-drive);
 }
 
@@ -164,12 +146,12 @@
 }
 
 /* Soft gold glow on bold text. */
-@utility text-glow {
+.text-glow {
   text-shadow:
     0 0 18px color-mix(in oklab, var(--color-gold) 45%, transparent),
     0 0 2px color-mix(in oklab, var(--color-ivory) 40%, transparent);
 }
-@utility text-glow-gold {
+.text-glow-gold {
   color: var(--color-gold);
   text-shadow: 0 0 14px color-mix(in oklab, var(--color-gold) 70%, transparent);
 }
@@ -180,7 +162,7 @@
     transform: translateX(-50%);
   }
 }
-@utility ticker-track {
+.ticker-track {
   animation: ticker 38s linear infinite;
   .ticker:hover & {
     animation-play-state: paused;
